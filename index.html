@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Event Registration</title>
+  <link rel="icon" href="data":,>
+  <style>
+    body { font-family: Arial; padding: 20px; background: #f2f2f2; }
+    .card { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; }
+    input, button { padding: 10px; margin: 5px 0; width: 95%; }
+    button { background: blue; color: white; border: none; cursor: pointer; border-radius: 5px; }
+    .cancel-btn { background: red; width: auto; padding: 8px 15px; }
+    .reg-card { background: #fffbe6; }
+  </style>
+</head>
+<body>
+  <h1>Upcoming Events</h1>
+  <div id="events">Loading...</div>
+
+  <h2>Register</h2>
+  <input id="eventId" placeholder="Event ID are paste ">
+  <input id="name" placeholder="Your Name">
+  <input id="email" placeholder="Email">
+  <input id="phone" placeholder="Phone">
+  <input id="seats" type="number" placeholder="Kitni Seats?">
+  <button onclick="register()">Register Now</button>
+  <p id="msg"></p>
+
+  <h2>All Registrations</h2>
+  <div id="registrations">Loading...</div>
+
+<script>
+  async function loadEvents(){
+    let res = await fetch('http://localhost:5000/api/events');
+    let data = await res.json();
+    if(data.length === 0){
+      document.getElementById('events').innerHTML = 'No events available yet.';
+      return;
+    }
+    document.getElementById('events').innerHTML = data.map(e => `
+      <div class="card">
+        <h3>${e.title}</h3>
+        <p>${e.description}</p>
+        <p>Date: ${e.date} | Location: ${e.location} | Seats Left: ${e.seats}</p>
+        <b>ID: ${e._id}</b>
+      </div>
+    `).join('');
+  }
+
+  async function register(){
+    let res = await fetch('http://localhost:5000/api/register', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        eventId: document.getElementById('eventId').value,
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        phone: document.getElementById('phone').value,
+        seatsBooked: Number(document.getElementById('seats').value)
+      })
+    });
+    let data = await res.json();
+    document.getElementById('msg').innerText = data.message;
+    loadEvents();
+    loadRegistrations();
+  }
+
+  async function loadRegistrations(){
+    let res = await fetch('http://localhost:5000/api/registrations');
+    let data = await res.json();
+    if(data.length === 0){
+      document.getElementById('registrations').innerHTML = 'No registrations yet.';
+      return;
+    }
+    document.getElementById('registrations').innerHTML = data.map(reg => `
+      <div class="card reg-card">
+        <b>${reg.name}</b> - ${reg.email} - ${reg.phone} <br>
+        Seats: ${reg.seatsBooked} | Event ID: ${reg.eventId}
+        <br><br>
+        <button class="cancel-btn" onclick="cancelRegistration('${reg._id}')">Cancel</button>
+      </div>
+    `).join('');
+  }
+
+  async function cancelRegistration(id){
+    if(!confirm('Are you sure you want to cancel??')) return;
+    await fetch(`http://localhost:5000/api/registrations/${id}`, { method: 'DELETE' });
+    alert('Registration Cancelled!');
+    loadEvents();
+    loadRegistrations();
+  }
+
+  loadEvents();
+  loadRegistrations();
+</script>
+</body>
+</html>
